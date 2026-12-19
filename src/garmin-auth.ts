@@ -104,11 +104,14 @@ export class GarminAuth {
     try {
       browser = await puppeteer.launch({
         headless: false,
+        timeout: 60000,
         userDataDir: this.browserProfileDir,
         args: [
           "--no-sandbox",
           "--disable-setuid-sandbox",
           "--disable-blink-features=AutomationControlled",
+          "--disable-gpu",
+          "--disable-dev-shm-usage",
         ],
       });
     } catch (error) {

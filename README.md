@@ -110,17 +110,21 @@ personal browser profile.
 Create workouts with `sport: "strength"`. Each exercise is a step with a
 `{type: "reps", value: N}` duration, an `exercise`, and an optional `weight`
 (`{value, unit: "kg" | "lb"}`). `exercise` is either a friendly alias (e.g.
-`bench press`, `squat`, `deadlift`, `overhead press`, `bent row`, `pull up`,
-`lateral raise`) or an explicit `{category, exerciseName}` pair of Garmin enum
-values such as `{category: "ROW", exerciseName: "T_BAR_ROW"}`. Use
-`resolve_supported_strength_exercise` to check what an alias maps to; an
+`bench press`, `squat`, `deadlift`, `overhead press`, `bent row`,
+`lateral raise`, `leg press`, `leg curl`) or an explicit `{category, exerciseName}`
+pair of Garmin enum values such as `{category: "ROW", exerciseName: "T_BAR_ROW"}`.
+Use `resolve_supported_strength_exercise` to check what an alias maps to; an
 unsupported alias is rejected with close-match suggestions rather than guessed.
 `rest` steps in a strength workout use Garmin's strength rest step type.
 
-Note: the strength encoding is ported from another open-source Garmin MCP
-server and has not yet been confirmed against payloads captured from Garmin's
-own client, so a few exercise names and the weight unit shape may need
-adjusting.
+Verified live against Garmin Connect's real API (2026-12-18): created and
+fetched back a workout with a `squat` step, `{value: 100, unit: "kg"}` weight,
+and a `{type: "reps", value: 5}` duration - the `category`/`exerciseName`
+field names, `weightUnit` shape (`{unitId, unitKey, factor}`), sport id 5 and
+reps end-condition id 10 all round-tripped correctly. Aliases beyond what was
+live-tested (anything not in the "Features" list above) are still
+reference-derived and unconfirmed - check with
+`resolve_supported_strength_exercise` before trusting one blind.
 
 - "Create a strength workout: 3x8 incline dumbbell press at 22.5 kg with 2 min
   rest between sets"
