@@ -55,6 +55,19 @@ export const EXERCISE_ALIASES = {
   "bent row": { category: "ROW", exerciseName: "ROW" },
   "bent over row": { category: "ROW", exerciseName: "ROW" },
   "lateral raise": { category: "LATERAL_RAISE", exerciseName: "LEANING_DUMBBELL_LATERAL_RAISE" },
+
+  // Verified live 2026-12-18 against a real GHD/glute-ham-raise substitute
+  // (user had no leg curl machine): "GOOD_MORNING" is the only hip-hinge
+  // LEG_CURL exerciseName confirmed to round-trip. Candidates that sounded
+  // plausible but are NOT real Garmin enums - "GLUTE_HAM_RAISE" and
+  // "NORDIC_HAMSTRING_CURL" - were silently accepted by the create API
+  // (200 OK) but came back with an EMPTY exerciseName on fetch, i.e. Garmin
+  // drops unknown exerciseName values without erroring. Never trust a
+  // 200 OK alone for a new enum guess - always fetch the created workout
+  // back and confirm exerciseName is non-empty before trusting it.
+  "ghd raise": { category: "LEG_CURL", exerciseName: "GOOD_MORNING" },
+  "glute ham raise": { category: "LEG_CURL", exerciseName: "GOOD_MORNING" },
+  "good morning": { category: "LEG_CURL", exerciseName: "GOOD_MORNING" },
 } as const satisfies Record<string, ExerciseRef>;
 
 export type ExerciseAlias = keyof typeof EXERCISE_ALIASES;
