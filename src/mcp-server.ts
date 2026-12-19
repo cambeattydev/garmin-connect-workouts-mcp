@@ -5,6 +5,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { GarminAuth } from "./garmin-auth.js";
 import { GarminClient } from "./garmin/client.js";
+import { resolveStrengthExercise } from "./workout/exercises.js";
 import { sportSchema, stepSchema, workoutDataSchema, type WorkoutData } from "./workout/types.js";
 
 const server = new McpServer(
@@ -61,13 +62,13 @@ server.registerTool(
   "create_garmin_workout",
   {
     description:
-      "Create a new structured workout in Garmin Connect from typed steps: durations, pace/HR/power/cadence targets, repeat blocks for intervals, and swim-specific stroke/equipment/pool-length fields. Use to add a workout; to change one that exists, use update_garmin_workout instead. Returns the new workoutId and a Connect link. Returns a re-auth message, not an exception, if no valid session exists. Example: [{kind:'step', intensity:'warmup', duration:{type:'time', value:10, unit:'min'}}, {kind:'repeat', iterations:5, steps:[...]}].",
+      "Create a new structured workout in Garmin Connect from typed steps: durations, pace/HR/power/cadence targets, repeat blocks for intervals, and swim-specific stroke/equipment/pool-length fields, and strength steps (exercise alias or Garmin category/name, reps end condition, optional weight). Use to add a workout; to change one that exists, use update_garmin_workout instead. Returns the new workoutId and a Connect link. Returns a re-auth message, not an exception, if no valid session exists. Example: [{kind:'step', intensity:'warmup', duration:{type:'time', value:10, unit:'min'}}, {kind:'repeat', iterations:5, steps:[...]}].",
     inputSchema: {
       name: nameField,
       sport: sportSchema
         .default("running")
         .describe(
-          "Sport for this workout: running, cycling, or swimming. Governs which target types apply and whether stroke/equipment/poolLength are used. Defaults to running."
+          "Sport for this workout: running, cycling, swimming, or strength. Governs which target types apply and whether stroke/equipment/poolLength (swimming) or exercise/weight/reps (strength) are used. Defaults to running."
         ),
       steps: stepsField,
       poolLength: poolLengthField,
@@ -83,6 +84,19 @@ server.registerTool(
       `✅ Created **${result.workoutName}** (ID: ${result.workoutId})\n\n🔗 ${GarminClient.workoutUrl(result.workoutId)}\n\nSync your device to pick it up.`
     );
   })
+);
+
+server.registerTool(
+  "resolve_supported_strength_exercise",
+  {
+    description:
+      "Look up a friendly strength exercise name (e.g. 'bench press', 'squat', 'pull up') and return the Garmin exercise category/exerciseName pair it maps to, or close-match suggestions if it is not supported. Use before create_garmin_workout/update_garmin_workout with sport 'strength' to check a step's `exercise` alias. Read-only, needs no Garmin session.",
+    inputSchema: {
+      query: z.string().describe("Friendly exercise name, e.g. 'incline db press'. Case, hyphens and underscores are ignored."),
+    },
+    annotations: { title: "Resolve strength exercise", readOnlyHint: true, idempotentHint: true },
+  },
+  safe(async (args) => text("```json\n" + JSON.stringify(resolveStrengthExercise(args.query), null, 2) + "\n```"))
 );
 
 server.registerTool(
@@ -140,7 +154,7 @@ server.registerTool(
       workoutId: workoutIdField,
       name: nameField,
       sport: sportSchema.describe(
-        "Sport for this workout: running, cycling, or swimming. Governs which target types apply and whether stroke/equipment/poolLength are used."
+        "Sport for this workout: running, cycling, swimming, or strength. Governs which target types apply and whether stroke/equipment/poolLength (swimming) or exercise/weight/reps (strength) are used."
       ),
       steps: stepsField,
       poolLength: poolLengthField,

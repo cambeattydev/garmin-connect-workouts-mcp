@@ -21,6 +21,9 @@ directly in your account.
   fly, drill, individual medley, or any stroke) and equipment (fins,
   kickboard, paddles, pull buoy, snorkel), plus a workout-level pool length
   in meters or yards.
+- **Strength training** - reps-based steps with an exercise (friendly alias
+  like "bench press" or an explicit Garmin category/exerciseName pair) and
+  optional weight. See [Strength training](#strength-training).
 - **Full workout lifecycle** - create, list, get, update, delete, and
   schedule workouts onto the Garmin Connect calendar.
 - **Structured input, not text parsing** - the server never parses free text
@@ -81,6 +84,7 @@ personal browser profile.
 | Tool | Description |
 |---|---|
 | `create_garmin_workout` | Create a structured workout with steps, targets, and repeat blocks. |
+| `resolve_supported_strength_exercise` | Look up a friendly exercise name and get its Garmin category/exerciseName pair (or suggestions). |
 | `list_garmin_workouts` | List workouts in the Garmin Connect account. |
 | `get_garmin_workout` | Fetch the full structure of one workout. |
 | `update_garmin_workout` | Replace an existing workout's contents, keeping its id. |
@@ -100,6 +104,28 @@ personal browser profile.
   next Monday"
 - "Create a 25m pool swim: 200m warmup any stroke, 4x100m freestyle with 30s
   rest using a kickboard, 100m breaststroke cooldown"
+
+## Strength training
+
+Create workouts with `sport: "strength"`. Each exercise is a step with a
+`{type: "reps", value: N}` duration, an `exercise`, and an optional `weight`
+(`{value, unit: "kg" | "lb"}`). `exercise` is either a friendly alias (e.g.
+`bench press`, `squat`, `deadlift`, `overhead press`, `bent row`, `pull up`,
+`lateral raise`) or an explicit `{category, exerciseName}` pair of Garmin enum
+values such as `{category: "ROW", exerciseName: "T_BAR_ROW"}`. Use
+`resolve_supported_strength_exercise` to check what an alias maps to; an
+unsupported alias is rejected with close-match suggestions rather than guessed.
+`rest` steps in a strength workout use Garmin's strength rest step type.
+
+Note: the strength encoding is ported from another open-source Garmin MCP
+server and has not yet been confirmed against payloads captured from Garmin's
+own client, so a few exercise names and the weight unit shape may need
+adjusting.
+
+- "Create a strength workout: 3x8 incline dumbbell press at 22.5 kg with 2 min
+  rest between sets"
+- "Upper day: 4x6 bench press at 80 kg, 3x10 bent row, 3x12 lateral raise,
+  90 seconds rest after each"
 
 ## How targets work
 

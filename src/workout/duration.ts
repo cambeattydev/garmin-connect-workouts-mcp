@@ -7,6 +7,9 @@ const CONDITIONS = {
   distance: { conditionTypeId: 3, conditionTypeKey: "distance", displayOrder: 3, displayable: true },
   calories: { conditionTypeId: 4, conditionTypeKey: "calories", displayOrder: 4, displayable: true },
   heartRate: { conditionTypeId: 6, conditionTypeKey: "heart.rate", displayOrder: 6, displayable: true },
+  // Strength rep count. id 10 per the pranciskus reference implementation; not
+  // yet confirmed against a payload captured from Garmin's own client.
+  reps: { conditionTypeId: 10, conditionTypeKey: "reps", displayOrder: 10, displayable: true },
   iterations: { conditionTypeId: 7, conditionTypeKey: "iterations", displayOrder: 7, displayable: false },
 } as const;
 
@@ -60,6 +63,14 @@ export function encodeDuration(duration: Duration): EncodedDuration {
       assertPositive(duration.value, "Calories");
       return {
         endCondition: CONDITIONS.calories,
+        endConditionValue: Math.round(duration.value),
+      };
+    }
+
+    case "reps": {
+      assertPositive(duration.value, "Reps");
+      return {
+        endCondition: CONDITIONS.reps,
         endConditionValue: Math.round(duration.value),
       };
     }

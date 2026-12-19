@@ -18,7 +18,7 @@ import { z } from "zod";
  * imports plain TypeScript types.
  */
 
-export const sportSchema = z.enum(["running", "cycling", "swimming"]);
+export const sportSchema = z.enum(["running", "cycling", "swimming", "strength"]);
 export type Sport = z.infer<typeof sportSchema>;
 
 export const intensitySchema = z.enum(["warmup", "active", "rest", "cooldown"]);
@@ -43,6 +43,12 @@ export const durationSchema = z
       type: z.literal("calories"),
       value: z.number(),
     }),
+    z
+      .object({
+        type: z.literal("reps"),
+        value: z.number().int().positive().describe("e.g. 8"),
+      })
+      .describe("Strength only - end after a number of repetitions. Needs an `exercise` on the step."),
     z
       .object({
         type: z.literal("heartRate"),
@@ -130,6 +136,24 @@ export const equipmentSchema = z.enum([
 ]);
 export type Equipment = z.infer<typeof equipmentSchema>;
 
+export const exerciseRefSchema = z.object({
+  category: z
+    .string()
+    .regex(/^[A-Z0-9_]+$/, "Garmin enum values are UPPER_SNAKE_CASE")
+    .describe("Garmin exercise category enum, e.g. 'BENCH_PRESS'."),
+  exerciseName: z
+    .string()
+    .regex(/^[A-Z0-9_]+$/, "Garmin enum values are UPPER_SNAKE_CASE")
+    .describe("Garmin exercise name enum, e.g. 'INCLINE_DUMBBELL_BENCH_PRESS'."),
+});
+export type ExerciseRef = z.infer<typeof exerciseRefSchema>;
+
+export const weightSchema = z.object({
+  value: z.number().positive(),
+  unit: z.enum(["kg", "lb"]),
+});
+export type Weight = z.infer<typeof weightSchema>;
+
 export interface SingleStep {
   kind: "step";
   name?: string;
@@ -139,6 +163,8 @@ export interface SingleStep {
   notes?: string;
   stroke?: Stroke;
   equipment?: Equipment;
+  exercise?: string | ExerciseRef;
+  weight?: Weight;
 }
 
 export interface RepeatStep {
@@ -166,6 +192,15 @@ const singleStepSchema = z.object({
     .describe(
       "Swimming only - equipment used for this step (fins, kickboard, paddles, pull_buoy, snorkel). Only valid when the workout's sport is 'swimming'."
     ),
+  exercise: z
+    .union([z.string(), exerciseRefSchema])
+    .optional()
+    .describe(
+      "Strength only - the exercise for this step: a friendly alias such as 'bench press', 'squat', 'deadlift', 'overhead press', 'bent row', 'pull up' or 'lateral raise' (check with resolve_supported_strength_exercise), or an explicit {category, exerciseName} pair of Garmin enum values. Required on steps whose duration is {type:'reps'}."
+    ),
+  weight: weightSchema
+    .optional()
+    .describe("Strength only - load for this step, e.g. {value: 60, unit: 'kg'}."),
 });
 
 export const stepSchema: z.ZodType<Step> = z.lazy(() =>

@@ -1,6 +1,7 @@
 import { encodeDuration, ITERATIONS_CONDITION } from "./duration.js";
+import { resolveExerciseRef } from "./exercises.js";
 import { encodeTarget } from "./targets.js";
-import type { Equipment, Intensity, Sport, Step, Stroke, WorkoutData } from "./types.js";
+import type { Equipment, Intensity, Sport, Step, Stroke, Weight, WorkoutData } from "./types.js";
 
 // Confirmed via live round-trip against Garmin on 2026-09-02: swimming is
 // sportTypeId 4 - the account previously sent id 5, which Garmin stores as
@@ -9,6 +10,21 @@ const SPORTS: Record<Sport, { sportTypeId: number; sportTypeKey: string; display
   running: { sportTypeId: 1, sportTypeKey: "running", displayOrder: 1 },
   cycling: { sportTypeId: 2, sportTypeKey: "cycling", displayOrder: 2 },
   swimming: { sportTypeId: 4, sportTypeKey: "swimming", displayOrder: 3 },
+  // Id 5 is what Garmin stores as strength_training (see the swimming note
+  // above). Taken from the pranciskus reference; not yet round-trip confirmed.
+  strength: { sportTypeId: 5, sportTypeKey: "strength_training", displayOrder: 5 },
+};
+
+/**
+ * Strength workouts use Garmin's dedicated "rest" step type (id 5) rather than
+ * "recovery" (id 4). Reference-derived; not yet confirmed by a live capture.
+ */
+const STRENGTH_REST_STEP_TYPE = { stepTypeId: 5, stepTypeKey: "rest", displayOrder: 5 };
+
+/** Weight units. Reference-derived; not yet confirmed by a live capture. */
+const WEIGHT_UNITS: Record<Weight["unit"], { unitId: number; unitKey: string; factor: number }> = {
+  kg: { unitId: 8, unitKey: "kilogram", factor: 1000 },
+  lb: { unitId: 9, unitKey: "pound", factor: 453.59237 },
 };
 
 /**
@@ -66,8 +82,9 @@ export function buildWorkoutPayload(workout: WorkoutData) {
   }
 
   validateSwimFields(workout);
+  validateStrengthFields(workout);
 
-  const counters = { stepId: 1, stepOrder: 1, childStepId: 1 };
+  const counters: Counters = { stepId: 1, stepOrder: 1, childStepId: 1, sport: workout.sport };
   const workoutSteps = workout.steps.map((step) => encodeStep(step, counters));
 
   const result: any = {
@@ -132,7 +149,37 @@ function validateSwimFields(workout: WorkoutData) {
   walk(workout.steps);
 }
 
+/**
+ * Exercise/weight and reps durations are strength-only, and a reps step must
+ * name its exercise - rejected up front rather than silently dropped.
+ */
+function validateStrengthFields(workout: WorkoutData) {
+  const walk = (steps: Step[]): void => {
+    for (const step of steps) {
+      if (step.kind === "repeat") {
+        walk(step.steps);
+        continue;
+      }
+      if (workout.sport !== "strength") {
+        if (step.exercise !== undefined || step.weight !== undefined || step.duration.type === "reps") {
+          throw new Error(
+            `exercise/weight/reps are only valid on strength steps, got sport "${workout.sport}".`
+          );
+        }
+        continue;
+      }
+      if (step.duration.type === "reps" && step.exercise === undefined) {
+        throw new Error(
+          "A strength step with a reps duration needs an `exercise` (friendly alias or {category, exerciseName})."
+        );
+      }
+    }
+  };
+  walk(workout.steps);
+}
+
 interface Counters {
+  sport: Sport;
   stepId: number;
   stepOrder: number;
   childStepId: number;
@@ -149,7 +196,10 @@ function encodeStep(step: Step, counters: Counters, childStepId?: number): any {
   const encoded: any = {
     stepId: counters.stepId++,
     stepOrder: counters.stepOrder++,
-    stepType: STEP_TYPES[step.intensity] ?? STEP_TYPES.active,
+    stepType:
+      counters.sport === "strength" && step.intensity === "rest"
+        ? STRENGTH_REST_STEP_TYPE
+        : (STEP_TYPES[step.intensity] ?? STEP_TYPES.active),
     type: "ExecutableStepDTO",
     endCondition,
     endConditionValue,
@@ -167,6 +217,15 @@ function encodeStep(step: Step, counters: Counters, childStepId?: number): any {
   if (step.name) encoded.stepName = step.name;
   if (step.stroke !== undefined) encoded.strokeType = STROKE_TYPES[step.stroke];
   if (step.equipment !== undefined) encoded.equipmentType = EQUIPMENT_TYPES[step.equipment];
+  if (step.exercise !== undefined) {
+    const { category, exerciseName } = resolveExerciseRef(step.exercise);
+    encoded.category = category;
+    encoded.exerciseName = exerciseName;
+  }
+  if (step.weight !== undefined) {
+    encoded.weightValue = step.weight.value;
+    encoded.weightUnit = WEIGHT_UNITS[step.weight.unit];
+  }
 
   return encoded;
 }
