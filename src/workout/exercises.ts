@@ -35,7 +35,12 @@ export const EXERCISE_ALIASES = {
   "wide grip lat pulldown": { category: "PULL_UP", exerciseName: "WIDE_GRIP_LAT_PULLDOWN" },
   "pull up": { category: "PULL_UP", exerciseName: "PULL_UP" },
   "seated db shoulder press": { category: "SHOULDER_PRESS", exerciseName: "SEATED_DUMBBELL_SHOULDER_PRESS" },
-  "shoulder press": { category: "SHOULDER_PRESS", exerciseName: "SHOULDER_PRESS" },
+  // "SHOULDER_PRESS"/"SHOULDER_PRESS" is NOT a real Garmin enum - verified
+  // live 2026-12-21: 200 OK but came back with an empty exerciseName.
+  // Points "shoulder press" at the verified standing DB variant instead.
+  "shoulder press": { category: "SHOULDER_PRESS", exerciseName: "ALTERNATING_DUMBBELL_SHOULDER_PRESS" },
+  "db shoulder press": { category: "SHOULDER_PRESS", exerciseName: "ALTERNATING_DUMBBELL_SHOULDER_PRESS" },
+  "dumbbell shoulder press": { category: "SHOULDER_PRESS", exerciseName: "ALTERNATING_DUMBBELL_SHOULDER_PRESS" },
   "ez bar skull crusher": { category: "TRICEPS_EXTENSION", exerciseName: "LYING_EZ_BAR_TRICEPS_EXTENSION" },
   "skull crusher": { category: "TRICEPS_EXTENSION", exerciseName: "LYING_EZ_BAR_TRICEPS_EXTENSION" },
   "ez bar curl": { category: "CURL", exerciseName: "STANDING_EZ_BAR_BICEPS_CURL" },
@@ -68,6 +73,13 @@ export const EXERCISE_ALIASES = {
   "ghd raise": { category: "LEG_CURL", exerciseName: "GOOD_MORNING" },
   "glute ham raise": { category: "LEG_CURL", exerciseName: "GOOD_MORNING" },
   "good morning": { category: "LEG_CURL", exerciseName: "GOOD_MORNING" },
+
+  // Verified live 2026-12-21 (same round-trip method as above).
+  "reverse flye": { category: "FLYE", exerciseName: "REVERSE_FLYE" },
+  "push up": { category: "PUSH_UP", exerciseName: "PUSH_UP" },
+  "push ups": { category: "PUSH_UP", exerciseName: "PUSH_UP" },
+  "db floor press": { category: "BENCH_PRESS", exerciseName: "DUMBBELL_FLOOR_PRESS" },
+  "dumbbell floor press": { category: "BENCH_PRESS", exerciseName: "DUMBBELL_FLOOR_PRESS" },
 } as const satisfies Record<string, ExerciseRef>;
 
 export type ExerciseAlias = keyof typeof EXERCISE_ALIASES;
